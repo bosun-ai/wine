@@ -11317,32 +11317,61 @@ static HRESULT WINAPI ICreateTypeInfo2_fnSetFuncCustData(ICreateTypeInfo2 *iface
         UINT index, REFGUID guid, VARIANT *varVal)
 {
     ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
-    FIXME("%p %u %s %p - stub\n", This, index, debugstr_guid(guid), varVal);
-    return E_NOTIMPL;
+
+    TRACE("%p %u %s %p\n", This, index, debugstr_guid(guid), varVal);
+
+    if (!guid || !varVal)
+        return E_INVALIDARG;
+    if (index >= This->typeattr.cFuncs)
+        return TYPE_E_ELEMENTNOTFOUND;
+
+    return TLB_set_custdata(&This->funcdescs[index].custdata_list, TLB_append_guid(&This->pTypeLib->guid_list, guid, -1), varVal);
 }
 
 static HRESULT WINAPI ICreateTypeInfo2_fnSetParamCustData(ICreateTypeInfo2 *iface,
         UINT funcIndex, UINT paramIndex, REFGUID guid, VARIANT *varVal)
 {
     ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
-    FIXME("%p %u %u %s %p - stub\n", This, funcIndex, paramIndex, debugstr_guid(guid), varVal);
-    return E_NOTIMPL;
+
+    TRACE("%p %u %u %s %p\n", This, funcIndex, paramIndex, debugstr_guid(guid), varVal);
+
+    if (!guid || !varVal)
+        return E_INVALIDARG;
+    if (funcIndex >= This->typeattr.cFuncs || paramIndex >= This->funcdescs[funcIndex].funcdesc.cParams)
+        return TYPE_E_ELEMENTNOTFOUND;
+
+    return TLB_set_custdata(&This->funcdescs[funcIndex].pParamDesc[paramIndex].custdata_list,
+            TLB_append_guid(&This->pTypeLib->guid_list, guid, -1), varVal);
 }
 
 static HRESULT WINAPI ICreateTypeInfo2_fnSetVarCustData(ICreateTypeInfo2 *iface,
         UINT index, REFGUID guid, VARIANT *varVal)
 {
     ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
-    FIXME("%p %u %s %p - stub\n", This, index, debugstr_guid(guid), varVal);
-    return E_NOTIMPL;
+
+    TRACE("%p %u %s %p\n", This, index, debugstr_guid(guid), varVal);
+
+    if (!guid || !varVal)
+        return E_INVALIDARG;
+    if (index >= This->typeattr.cVars)
+        return TYPE_E_ELEMENTNOTFOUND;
+
+    return TLB_set_custdata(&This->vardescs[index].custdata_list, TLB_append_guid(&This->pTypeLib->guid_list, guid, -1), varVal);
 }
 
 static HRESULT WINAPI ICreateTypeInfo2_fnSetImplTypeCustData(ICreateTypeInfo2 *iface,
         UINT index, REFGUID guid, VARIANT *varVal)
 {
     ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
-    FIXME("%p %u %s %p - stub\n", This, index, debugstr_guid(guid), varVal);
-    return E_NOTIMPL;
+
+    TRACE("%p %u %s %p\n", This, index, debugstr_guid(guid), varVal);
+
+    if (!guid || !varVal)
+        return E_INVALIDARG;
+    if (index >= This->typeattr.cImplTypes)
+        return TYPE_E_ELEMENTNOTFOUND;
+
+    return TLB_set_custdata(&This->impltypes[index].custdata_list, TLB_append_guid(&This->pTypeLib->guid_list, guid, -1), varVal);
 }
 
 static HRESULT WINAPI ICreateTypeInfo2_fnSetHelpStringContext(ICreateTypeInfo2 *iface,
