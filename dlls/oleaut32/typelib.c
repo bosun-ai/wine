@@ -7955,6 +7955,13 @@ static HRESULT WINAPI ITypeInfo_fnGetRefTypeInfo(
                             ref_type->pImpTLInfo->wVersionMinor,
                             This->pTypeLib->syskind,
                             ref_type->pImpTLInfo->lcid, &libnam, TRUE);
+                    /* A 64-bit process needs the win64 registration even when the referencing library says win32. */
+                    if (FAILED(result))
+                        result = query_typelib_path(TLB_get_guid_null(ref_type->pImpTLInfo->guid),
+                                ref_type->pImpTLInfo->wVersionMajor,
+                                ref_type->pImpTLInfo->wVersionMinor,
+                                is_win64 ? SYS_WIN64 : SYS_WIN32,
+                                ref_type->pImpTLInfo->lcid, &libnam, TRUE);
                     if (FAILED(result))
                         libnam = SysAllocString(ref_type->pImpTLInfo->name);
 
