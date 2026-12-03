@@ -1848,6 +1848,15 @@ static HRESULT TLB_set_custdata(struct list *custdata_list, TLBGuid *tlbguid, VA
     case VT_UINT:
     case VT_HRESULT:
     case VT_BSTR:
+    case VT_I1:
+    case VT_UI1:
+    case VT_I2:
+    case VT_UI2:
+    case VT_BOOL:
+    case VT_ERROR:
+    case VT_R8:
+    case VT_CY:
+    case VT_DATE:
         break;
     default:
         return DISP_E_BADVARTYPE;
