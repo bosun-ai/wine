@@ -1211,6 +1211,8 @@ typedef struct tagITypeInfoImpl
     LONG ref;
     BOOL not_attached_to_typelib;
     BOOL needs_layout;
+    /* The other view of a dual interface; type building on it changes the interface itself. */
+    struct tagITypeInfoImpl *dual_source;
 
     TLBGuid *guid;
     TYPEATTR typeattr;
@@ -1257,9 +1259,15 @@ static inline ITypeInfoImpl *impl_from_ITypeInfo( ITypeInfo *iface )
     return impl_from_ITypeInfo2((ITypeInfo2*)iface);
 }
 
-static inline ITypeInfoImpl *info_impl_from_ICreateTypeInfo2( ICreateTypeInfo2 *iface )
+static inline ITypeInfoImpl *view_impl_from_ICreateTypeInfo2( ICreateTypeInfo2 *iface )
 {
     return CONTAINING_RECORD(iface, ITypeInfoImpl, ICreateTypeInfo2_iface);
+}
+
+static inline ITypeInfoImpl *info_impl_from_ICreateTypeInfo2( ICreateTypeInfo2 *iface )
+{
+    ITypeInfoImpl *This = view_impl_from_ICreateTypeInfo2(iface);
+    return This->dual_source ? This->dual_source : This;
 }
 
 static const ITypeInfo2Vtbl tinfvt;
@@ -7857,6 +7865,7 @@ static HRESULT WINAPI ITypeInfo_fnGetRefTypeInfo(
          * refcount goes to zero, but we need to signal to the new instance to
          * not free its data structures when it is destroyed */
         pTypeInfoImpl->not_attached_to_typelib = TRUE;
+        pTypeInfoImpl->dual_source = This->dual_source ? This->dual_source : This;
         ITypeInfo_AddRef(*ppTInfo);
 
         TRACE("got dual interface %p\n", *ppTInfo);
@@ -10394,21 +10403,21 @@ static const ICreateTypeLib2Vtbl CreateTypeLib2Vtbl = {
 static HRESULT WINAPI ICreateTypeInfo2_fnQueryInterface(ICreateTypeInfo2 *iface,
         REFIID riid, void **object)
 {
-    ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
+    ITypeInfoImpl *This = view_impl_from_ICreateTypeInfo2(iface);
 
     return ITypeInfo2_QueryInterface(&This->ITypeInfo2_iface, riid, object);
 }
 
 static ULONG WINAPI ICreateTypeInfo2_fnAddRef(ICreateTypeInfo2 *iface)
 {
-    ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
+    ITypeInfoImpl *This = view_impl_from_ICreateTypeInfo2(iface);
 
     return ITypeInfo2_AddRef(&This->ITypeInfo2_iface);
 }
 
 static ULONG WINAPI ICreateTypeInfo2_fnRelease(ICreateTypeInfo2 *iface)
 {
-    ITypeInfoImpl *This = info_impl_from_ICreateTypeInfo2(iface);
+    ITypeInfoImpl *This = view_impl_from_ICreateTypeInfo2(iface);
 
     return ITypeInfo2_Release(&This->ITypeInfo2_iface);
 }
