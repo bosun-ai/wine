@@ -1788,10 +1788,45 @@ fail:
     return hr;
 }
 
-static HRESULT WINAPI WshShell3_RegDelete(IWshShell3 *iface, BSTR Name)
+static HRESULT WINAPI WshShell3_RegDelete(IWshShell3 *iface, BSTR name)
 {
-    FIXME("(%s): stub\n", debugstr_w(Name));
-    return E_NOTIMPL;
+    WCHAR *subkey, *val;
+    HRESULT hr;
+    HKEY root;
+    LONG ret;
+
+    TRACE("(%s)\n", debugstr_w(name));
+
+    if (!name)
+        return E_POINTER;
+
+    root = get_root_key(name);
+    if (!root)
+        return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+
+    hr = split_reg_path(name, &subkey, &val);
+    if (FAILED(hr))
+        return hr;
+
+    if (val)
+    {
+        ret = RegDeleteKeyValueW(root, subkey[0] == '\\' ? NULL : subkey, val);
+        if (subkey < name || subkey > name + lstrlenW(name))
+            free(subkey);
+    }
+    else
+    {
+        /* a trailing backslash names a key; like Windows, only a key without subkeys is deleted */
+        WCHAR *key = wcsdup(subkey);
+
+        if (!key)
+            return E_OUTOFMEMORY;
+        key[lstrlenW(key) - 1] = 0;
+        ret = RegDeleteKeyW(root, key);
+        free(key);
+    }
+
+    return ret ? HRESULT_FROM_WIN32(ret) : S_OK;
 }
 
 static HRESULT WINAPI WshShell3_LogEvent(IWshShell3 *iface, VARIANT *Type, BSTR Message, BSTR Target, VARIANT_BOOL *out_Success)
