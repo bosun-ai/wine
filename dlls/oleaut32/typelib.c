@@ -1213,6 +1213,8 @@ typedef struct tagITypeInfoImpl
     BOOL needs_layout;
     /* The other view of a dual interface; type building on it changes the interface itself. */
     struct tagITypeInfoImpl *dual_source;
+    /* An application object coclass: the variable that holds its instance (AddressOfMember). */
+    void *appobject;
 
     TLBGuid *guid;
     TYPEATTR typeattr;
@@ -8016,6 +8018,18 @@ static HRESULT WINAPI ITypeInfo_fnAddressOfMember( ITypeInfo2 *iface,
     HMODULE module;
 
     TRACE("%p, %lx, %#x, %p.\n", iface, memid, invKind, ppv);
+
+    /* The implicit application object that ITypeComp::Bind reports (memid -2): its instance variable, which the host
+     * sets and expression services read, as on Windows. */
+    {
+        ITypeInfoImpl *This = impl_from_ITypeInfo2(iface);
+        if (memid == -2 && This->typeattr.typekind == TKIND_COCLASS &&
+            (This->typeattr.wTypeFlags & TYPEFLAG_FAPPOBJECT))
+        {
+            *ppv = &This->appobject;
+            return S_OK;
+        }
+    }
 
     hr = ITypeInfo2_GetDllEntry(iface, memid, invKind, &dll, &entry, &ordinal);
     if (FAILED(hr))
