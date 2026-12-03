@@ -10355,8 +10355,26 @@ static HRESULT WINAPI ICreateTypeLib2_fnDeleteTypeInfo(ICreateTypeLib2 *iface,
         LPOLESTR name)
 {
     ITypeLibImpl *This = impl_from_ICreateTypeLib2(iface);
-    FIXME("%p %s - stub\n", This, wine_dbgstr_w(name));
-    return E_NOTIMPL;
+    int i;
+
+    TRACE("%p %s\n", This, wine_dbgstr_w(name));
+
+    if (!name)
+        return E_INVALIDARG;
+
+    for (i = 0; i < This->TypeInfoCount; ++i)
+        if (!lstrcmpiW(TLB_get_bstr(This->typeinfos[i]->Name), name))
+            break;
+    if (i == This->TypeInfoCount)
+        return TYPE_E_ELEMENTNOTFOUND;
+
+    /* Unlink the type info; it is not freed, as callers may still hold references to it. */
+    memmove(&This->typeinfos[i], &This->typeinfos[i + 1],
+            (This->TypeInfoCount - i - 1) * sizeof(*This->typeinfos));
+    --This->TypeInfoCount;
+    for (; i < This->TypeInfoCount; ++i)
+        This->typeinfos[i]->index = i;
+    return S_OK;
 }
 
 static HRESULT WINAPI ICreateTypeLib2_fnSetCustData(ICreateTypeLib2 *iface,
